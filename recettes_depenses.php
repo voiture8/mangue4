@@ -15,50 +15,51 @@ function rdEchapper($valeur): string
     return htmlspecialchars((string) $valeur, ENT_QUOTES, 'UTF-8');
 }
 
-// Nature => [libellé, compte, recette (true) ou dépense (false)].
+// Nature => [libellé, compte, recette (true) ou dépense (false), compte de TVA (null : pas de TVA, ex. salaires, impôts)].
 const RD_NATURES = [
-    'vente_marchandises' => ['Ventes de marchandises', '7011', true],
-    'vente_produits' => ['Ventes de produits fabriqués', '7021', true],
-    'prestations' => ['Prestations de services', '7061', true],
-    'autres_recettes' => ['Autres recettes', '7588', true],
-    'apport' => ['Apport de l’exploitant', '1041', true],
-    'emprunt_recu' => ['Emprunt reçu', '162', true],
-    'achat_marchandises' => ['Achats de marchandises', '6011', false],
-    'achat_matieres' => ['Achats de matières premières', '6021', false],
-    'fournitures' => ['Matières et fournitures consommables', '6041', false],
-    'carburant' => ['Carburant et combustibles', '6042', false],
-    'eau' => ['Eau', '6051', false],
-    'electricite' => ['Électricité', '6052', false],
-    'bureau' => ['Fournitures de bureau', '6055', false],
-    'petit_materiel' => ['Petit matériel et outillage', '6056', false],
-    'transport' => ['Transports et déplacements', '6181', false],
-    'loyer' => ['Loyer', '6222', false],
-    'entretien' => ['Entretien et réparations', '6242', false],
-    'assurance' => ['Assurances', '6258', false],
-    'publicite' => ['Publicité', '6278', false],
-    'telephone' => ['Téléphone et internet', '6281', false],
-    'frais_bancaires' => ['Frais bancaires', '6318', false],
-    'honoraires' => ['Honoraires (comptable, avocat…)', '6324', false],
-    'patente' => ['Patente et licences', '6412', false],
-    'impots' => ['Autres impôts et taxes', '6418', false],
-    'salaires' => ['Salaires', '6611', false],
-    'charges_sociales' => ['Charges sociales', '6641', false],
-    'interets' => ['Intérêts d’emprunt', '6712', false],
-    'autres_depenses' => ['Autres dépenses', '6588', false],
-    'retrait' => ['Retrait de l’exploitant', '1048', false],
-    'remboursement' => ['Remboursement d’emprunt', '162', false],
+    'vente_marchandises' => ['Ventes de marchandises', '7011', true, '4431'],
+    'vente_produits' => ['Ventes de produits fabriqués', '7021', true, '4431'],
+    'prestations' => ['Prestations de services', '7061', true, '4432'],
+    'autres_recettes' => ['Autres recettes', '7588', true, '4431'],
+    'apport' => ['Apport de l’exploitant', '1041', true, null],
+    'emprunt_recu' => ['Emprunt reçu', '162', true, null],
+    'achat_marchandises' => ['Achats de marchandises', '6011', false, '4452'],
+    'achat_matieres' => ['Achats de matières premières', '6021', false, '4452'],
+    'fournitures' => ['Matières et fournitures consommables', '6041', false, '4452'],
+    'carburant' => ['Carburant et combustibles', '6042', false, '4452'],
+    'eau' => ['Eau', '6051', false, '4452'],
+    'electricite' => ['Électricité', '6052', false, '4452'],
+    'bureau' => ['Fournitures de bureau', '6055', false, '4452'],
+    'petit_materiel' => ['Petit matériel et outillage', '6056', false, '4452'],
+    'transport' => ['Transports et déplacements', '6181', false, '4453'],
+    'loyer' => ['Loyer', '6222', false, '4454'],
+    'entretien' => ['Entretien et réparations', '6242', false, '4454'],
+    'assurance' => ['Assurances', '6258', false, null],
+    'publicite' => ['Publicité', '6278', false, '4454'],
+    'telephone' => ['Téléphone et internet', '6281', false, '4454'],
+    'frais_bancaires' => ['Frais bancaires', '6318', false, '4454'],
+    'honoraires' => ['Honoraires (comptable, avocat…)', '6324', false, '4454'],
+    'patente' => ['Patente et licences', '6412', false, null],
+    'impots' => ['Autres impôts et taxes', '6418', false, null],
+    'salaires' => ['Salaires', '6611', false, null],
+    'charges_sociales' => ['Charges sociales', '6641', false, null],
+    'interets' => ['Intérêts d’emprunt', '6712', false, null],
+    'autres_depenses' => ['Autres dépenses', '6588', false, '4454'],
+    'retrait' => ['Retrait de l’exploitant', '1048', false, null],
+    'remboursement' => ['Remboursement d’emprunt', '162', false, null],
 ];
 
 // Pièce supprimable ici : une recette ou une dépense de cette page (deux lignes : caisse ou banque contre le compte
 // d'une nature, journal Caisse ou Banque). Les autres pièces se corrigent dans la saisie du journal ou la facturation.
 function rdSupprimable(array $lignes, array $natures): bool
 {
-    if (count($lignes) !== 2) {
+    if (count($lignes) !== 2 && count($lignes) !== 3) {
         return false;
     }
     $comptesNatures = array_column($natures, 1);
     $tresorerie = 0;
     $nature = 0;
+    $tva = 0;
     foreach ($lignes as $ligne) {
         if (!in_array($ligne['type_journal'] ?? '', ['Caisse', 'Banque'], true)) {
             return false;
@@ -67,9 +68,26 @@ function rdSupprimable(array $lignes, array $natures): bool
             $tresorerie++;
         } elseif (in_array((string) $ligne['compte'], $comptesNatures, true)) {
             $nature++;
+        } elseif (preg_match('/^44[35]/', (string) $ligne['compte'])) {
+            $tva++;
         }
     }
-    return $tresorerie === 1 && $nature === 1;
+    return $tresorerie === 1 && $nature === 1 && $tva === count($lignes) - 2;
+}
+
+// Nature affichée dans la liste : le compte de charge ou de produit, avec la mention de la TVA s'il y en a.
+function rdNature(array $autres): string
+{
+    $tva = array_filter($autres, static fn($l) => preg_match('/^44[35]/', (string) $l['compte']));
+    $hors = array_values(array_filter($autres, static fn($l) => !preg_match('/^44[35]/', (string) $l['compte'])));
+    if (count($hors) !== 1) {
+        return 'Plusieurs comptes';
+    }
+    $montantTva = 0.0;
+    foreach ($tva as $ligne) {
+        $montantTva += (float) $ligne['debit'] + (float) $ligne['credit'];
+    }
+    return $hors[0]['compte'] . ' — ' . $hors[0]['intitule_compte'] . ($montantTva > 0 ? ' (dont TVA ' . montantFormate($montantTva) . ')' : '');
 }
 
 $erreur = '';
@@ -80,6 +98,7 @@ if (!empty($_SESSION['flash_rd_erreur'])) {
     unset($_SESSION['flash_rd_erreur']);
 }
 $natures = [];
+$tauxTva = 18.0;
 $tresoreries = [];
 $mouvements = [];
 $soldes = [];
@@ -96,10 +115,19 @@ try {
             WHERE piece = 0 AND compte_mouvement = 1 AND TRIM(code) <> '' GROUP BY TRIM(code)") as $ligne) {
         $plan[(string) $ligne['code']] = (string) $ligne['libelle'];
     }
-    foreach (RD_NATURES as $cle => [$libelle, $compte, $recette]) {
+    foreach (RD_NATURES as $cle => [$libelle, $compte, $recette, $compteTva]) {
         if (isset($plan[$compte])) {
-            $natures[$cle] = [$libelle, $compte, $recette];
+            $natures[$cle] = [$libelle, $compte, $recette, $compteTva !== null && isset($plan[$compteTva]) ? $compteTva : null];
         }
+    }
+    // Taux de TVA : celui des paramètres de la facturation (18 % par défaut).
+    try {
+        $taux = $pdo->query('SELECT taux_tva FROM facturation_parametres WHERE id = 1')->fetchColumn();
+        if ($taux !== false && (float) $taux > 0) {
+            $tauxTva = (float) $taux;
+        }
+    } catch (PDOException $e) {
+        // facturation pas encore paramétrée
     }
     foreach ($plan as $code => $libelle) {
         if (preg_match('/^5[27][0-9]{2,}$/', (string) $code)) {
@@ -112,7 +140,7 @@ try {
         $action = (string) ($_POST['action'] ?? '');
         try {
             if ($action === 'enregistrer') {
-                $_SESSION['rd_saisie'] = array_intersect_key($_POST, array_flip(['sens', 'date', 'nature', 'libelle', 'montant', 'tresorerie']));
+                $_SESSION['rd_saisie'] = array_intersect_key($_POST, array_flip(['sens', 'date', 'nature', 'libelle', 'montant', 'tresorerie', 'tva']));
                 $date = (string) ($_POST['date'] ?? '');
                 if (!DateTimeImmutable::createFromFormat('!Y-m-d', $date)) {
                     throw new RuntimeException('La date est invalide.');
@@ -125,7 +153,7 @@ try {
                 if (!isset($natures[$cle])) {
                     throw new RuntimeException('Choisissez la nature de la recette ou de la dépense.');
                 }
-                [$libelleNature, $compteNature, $estRecette] = $natures[$cle];
+                [$libelleNature, $compteNature, $estRecette, $compteTva] = $natures[$cle];
                 if (($_POST['sens'] ?? '') !== ($estRecette ? 'recette' : 'depense')) {
                     throw new RuntimeException('La nature choisie ne correspond pas au type (recette ou dépense).');
                 }
@@ -136,6 +164,13 @@ try {
                 $montant = montantArrondi(montantSaisi($_POST['montant'] ?? '') ?? 0);
                 if ($montant <= 0) {
                     throw new RuntimeException('Le montant doit être supérieur à zéro.');
+                }
+                // TVA comprise : le montant payé (TTC) est réparti entre hors taxe et TVA (443… ou 445…).
+                $montantHt = $montant;
+                $montantTva = 0.0;
+                if (!empty($_POST['tva']) && $compteTva !== null) {
+                    $montantHt = montantArrondi($montant * 100 / (100 + $tauxTva));
+                    $montantTva = montantArrondi($montant - $montantHt);
                 }
                 $journal = str_starts_with($compteTresorerie, '57') ? 'Caisse' : 'Banque';
                 $codeJournal = journauxSaisie($pdo)[$journal] ?? ($journal === 'Caisse' ? 'CA' : 'BQ');
@@ -154,9 +189,10 @@ try {
                 try {
                     $piece = prochainNumeroPiece($pdo);
                     // Recette : caisse/banque au débit, nature au crédit. Dépense : l'inverse. Ligne de débit en premier.
+                    $ligneTva = $montantTva > 0 ? [[$compteTva, $plan[$compteTva], $estRecette ? 0 : $montantTva, $estRecette ? $montantTva : 0]] : [];
                     $lignes = $estRecette
-                        ? [[$compteTresorerie, $tresoreries[$compteTresorerie], $montant, 0], [$compteNature, $plan[$compteNature], 0, $montant]]
-                        : [[$compteNature, $plan[$compteNature], $montant, 0], [$compteTresorerie, $tresoreries[$compteTresorerie], 0, $montant]];
+                        ? array_merge([[$compteTresorerie, $tresoreries[$compteTresorerie], $montant, 0], [$compteNature, $plan[$compteNature], 0, $montantHt]], $ligneTva)
+                        : array_merge([[$compteNature, $plan[$compteNature], $montantHt, 0]], $ligneTva, [[$compteTresorerie, $tresoreries[$compteTresorerie], 0, $montant]]);
                     foreach ($lignes as [$compte, $intitule, $debit, $credit]) {
                         $insertion->execute([':date' => $date, ':compte' => (int) $compte, ':intitule' => mb_substr($intitule, 0, 255),
                             ':libelle' => $libelle, ':piece' => $piece, ':debit' => $debit, ':credit' => $credit, ':journal' => $journal,
@@ -171,7 +207,9 @@ try {
                 }
                 unset($_SESSION['rd_saisie']);
                 $_SESSION['flash_rd'] = ($estRecette ? 'Recette' : 'Dépense') . ' de ' . montantFormate($montant) . ' enregistrée (pièce '
-                    . $piece . ', journal ' . $journal . ').';
+                    . $piece . ', journal ' . $journal . ')'
+                    . ($montantTva > 0 ? ' : ' . montantFormate($montantHt) . ' hors taxe + ' . montantFormate($montantTva) . ' de TVA ('
+                        . $compteTva . '), reprise dans la gestion de la TVA.' : '.');
                 header('Location: recettes_depenses.php?mois=' . substr($date, 0, 7), true, 303);
                 exit;
             }
@@ -245,7 +283,7 @@ try {
             'date' => (string) $lignes[0]['date'],
             'piece' => $piece,
             'libelle' => (string) $lignes[0]['libelle_piece'],
-            'nature' => count($autres) === 1 ? $autres[0]['compte'] . ' — ' . $autres[0]['intitule_compte'] : 'Plusieurs comptes',
+            'nature' => rdNature($autres),
             'tresorerie' => implode(', ', array_unique(array_column($tresorerie, 'intitule_compte'))),
             'recette' => $net > 0 ? $net : 0.0,
             'depense' => $net < 0 ? -$net : 0.0,
@@ -303,6 +341,10 @@ $libelleMois = $nomsMois[substr($mois, 5, 2)] . ' ' . substr($mois, 0, 4);
   .rd-form .large { flex: 2 1 240px; }
   .rd-form .c-montant { flex: 0 0 150px; }
   .rd-form .c-tresorerie { flex: 1 1 230px; }
+  .rd-form .c-tva { flex: 0 0 auto; }
+  .rd-form .c-tva .case { display: flex; align-items: center; gap: 6px; min-height: 38px; padding: 0 10px; border: 1px solid #aaa; border-radius: 4px; background: #fff; font-weight: 400; white-space: nowrap; }
+  .rd-form .c-tva input { width: auto; min-height: 0; }
+  .rd-form .c-tva.inactive .case { background: #eee; color: #999; cursor: not-allowed; }
   .rd-form input, .rd-form select { width: 100%; box-sizing: border-box; }
   .rd-form label.champ { display: grid; gap: 5px; font-size: 13px; font-weight: 700; color: #444; }
   .rd-form input, .rd-form select { min-height: 38px; padding: 6px 9px; border: 1px solid #aaa; border-radius: 4px; background: #fff; font: inherit; font-weight: 400; }
@@ -337,7 +379,8 @@ $libelleMois = $nomsMois[substr($mois, 5, 2)] . ' ' . substr($mois, 0, 4);
     <h1>Recettes et dépenses</h1>
     <p>Comptabilité simplifiée : notez l’argent qui entre et qui sort de la caisse ou de la banque, sans facture.
       L’écriture comptable est passée automatiquement et apparaît dans tous les états, dont le
-      <a href="etats_smt.php">système minimal de trésorerie</a>. Les montants sont saisis tels que payés (TTC).</p>
+      <a href="etats_smt.php">système minimal de trésorerie</a>. Saisissez le montant payé (TTC). Si votre entreprise est assujettie
+      à la TVA, cochez « TVA comprise » : la TVA est alors séparée et reprise dans la <a href="gestion_tva.php">gestion de la TVA</a>.</p>
     <?php if ($succes !== ''): ?><div class="notice" role="status"><?php echo rdEchapper($succes); ?></div><?php endif; ?>
     <?php if ($erreur !== ''): ?><div class="notice error" role="alert"><?php echo rdEchapper($erreur); ?></div><?php endif; ?>
 
@@ -358,8 +401,8 @@ $libelleMois = $nomsMois[substr($mois, 5, 2)] . ' ' . substr($mois, 0, 4);
         <label class="champ c-nature">Nature
           <select name="nature" id="rd-nature" required>
             <option value="">— Choisir —</option>
-            <?php foreach ($natures as $cle => [$libelle, $compte, $recette]): ?>
-              <option value="<?php echo rdEchapper($cle); ?>" data-sens="<?php echo $recette ? 'recette' : 'depense'; ?>"
+            <?php foreach ($natures as $cle => [$libelle, $compte, $recette, $compteTva]): ?>
+              <option value="<?php echo rdEchapper($cle); ?>" data-sens="<?php echo $recette ? 'recette' : 'depense'; ?>" data-tva="<?php echo $compteTva !== null ? '1' : '0'; ?>"
                 <?php echo ($saisie['nature'] ?? '') === $cle ? 'selected' : ''; ?>><?php echo rdEchapper($libelle); ?></option>
             <?php endforeach; ?>
           </select>
@@ -369,6 +412,10 @@ $libelleMois = $nomsMois[substr($mois, 5, 2)] . ' ' . substr($mois, 0, 4);
         </label>
         <label class="champ c-montant">Montant (<?php echo rdEchapper(monnaieDevise()); ?>)
           <input type="number" name="montant" min="0" step="<?php echo montantPas(); ?>" required value="<?php echo rdEchapper($saisie['montant'] ?? ''); ?>">
+        </label>
+        <label class="champ c-tva" id="rd-tva">TVA
+          <span class="case"><input type="checkbox" name="tva" value="1" <?php echo !empty($saisie['tva']) ? 'checked' : ''; ?>>
+            <?php echo rdEchapper(rtrim(rtrim(number_format($tauxTva, 2, ',', ''), '0'), ',')); ?> % comprise</span>
         </label>
         <label class="champ c-tresorerie">Caisse ou banque
           <select name="tresorerie" required>
@@ -448,7 +495,19 @@ $libelleMois = $nomsMois[substr($mois, 5, 2)] . ' ' . substr($mois, 0, 4);
             option.disabled = !visible;
         });
         if (nature.selectedOptions[0] && nature.selectedOptions[0].disabled) { nature.value = ''; }
+        afficherTva();
     }
+    var caseTva = document.getElementById('rd-tva');
+    function afficherTva() {
+        var option = nature.selectedOptions[0];
+        var possible = option && option.getAttribute('data-tva') === '1';
+        var coche = caseTva.querySelector('input');
+        coche.disabled = !possible;
+        if (!possible) { coche.checked = false; }
+        caseTva.classList.toggle('inactive', !possible);
+        caseTva.title = possible ? '' : (option && option.value ? 'Pas de TVA sur cette nature' : 'Choisissez d’abord la nature');
+    }
+    nature.addEventListener('change', afficherTva);
     form.querySelectorAll('input[name="sens"]').forEach(function (radio) { radio.addEventListener('change', filtrer); });
     filtrer();
 })();
