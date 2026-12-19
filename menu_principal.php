@@ -1,3 +1,7 @@
+<?php
+// En système minimal de trésorerie (SMT), seules les pages utiles au SMT apparaissent dans le menu.
+$menuSmt = function_exists('dossierSysteme') && dossierSysteme() === 'smt';
+?>
 <nav class="menu-principal" aria-label="Menu principal">
     <button type="button" class="menu-bascule" aria-expanded="false" aria-controls="menu-principal-liste">
         <span class="menu-bascule-icone" aria-hidden="true"></span>Menu
@@ -7,16 +11,16 @@
             <a href="#">Traitement</a>
             <ul>
                 <li><a href="tableau.php">Tableau de bord</a></li>
-                <li><a href="java2.php">Saisir une pièce</a></li>
-                <li><a href="saisie_journal.php">Saisie du journal</a></li>
-                <li><a href="facturation.php">Facturation</a></li>
+                <?php if (!$menuSmt): ?><li><a href="java2.php">Saisir une pièce</a></li><?php endif; ?>
+                <?php if (!$menuSmt): ?><li><a href="saisie_journal.php">Saisie du journal</a></li><?php endif; ?>
+                <?php if (!$menuSmt): ?><li><a href="facturation.php">Facturation</a></li><?php endif; ?>
                 <li><a href="recettes_depenses.php">Recettes et dépenses</a></li>
                 <li><a href="gestion_tva.php">Gestion de la TVA</a></li>
-                <li><a href="tri_journal.php">Journaux</a></li>
-                <li><a href="lettrage.php">Lettrage</a></li>
-                <li><a href="java4.php">Créer un journal</a></li>
-                <li><a href="gestion_budgetaire.php">Gestion budgétaire</a></li>
-                <li><a href="gestion_analityque.php">Analytique</a></li>
+                <?php if (!$menuSmt): ?><li><a href="tri_journal.php">Journaux</a></li><?php endif; ?>
+                <?php if (!$menuSmt): ?><li><a href="lettrage.php">Lettrage</a></li><?php endif; ?>
+                <?php if (!$menuSmt): ?><li><a href="java4.php">Créer un journal</a></li><?php endif; ?>
+                <?php if (!$menuSmt): ?><li><a href="gestion_budgetaire.php">Gestion budgétaire</a></li><?php endif; ?>
+                <?php if (!$menuSmt): ?><li><a href="gestion_analityque.php">Analytique</a></li><?php endif; ?>
                 <li><a href="fin_exercice.php">Fin d’exercice</a></li>
                 <li><a href="exercices.php">Créer un exercice</a></li>
             </ul>
@@ -24,29 +28,31 @@
         <li>
             <a href="#">États</a>
             <ul>
-                <li><a href="bilan_java.php">Bilan</a></li>
-                <li><a href="goyave4.php">Balance des comptes</a></li>
-                <li><a href="balance_auxilliaire.php">Balance auxiliaire</a></li>
-                <li><a href="Livre_tiers.php">Livre des tiers</a></li>
-                <li><a href="grand_livre.php">Grand livre des comptes</a></li>
-                <li><a href="resultat.php">Compte de résultat</a></li>
+                <?php if (!$menuSmt): ?><li><a href="bilan_java.php">Bilan</a></li><?php endif; ?>
+                <?php if (!$menuSmt): ?><li><a href="goyave4.php">Balance des comptes</a></li><?php endif; ?>
+                <?php if (!$menuSmt): ?><li><a href="balance_auxilliaire.php">Balance auxiliaire</a></li><?php endif; ?>
+                <?php if (!$menuSmt): ?><li><a href="Livre_tiers.php">Livre des tiers</a></li><?php endif; ?>
+                <?php if (!$menuSmt): ?><li><a href="grand_livre.php">Grand livre des comptes</a></li><?php endif; ?>
+                <?php if (!$menuSmt): ?><li><a href="resultat.php">Compte de résultat</a></li><?php endif; ?>
                 <li><a href="etats_smt.php">Système minimal de trésorerie</a></li>
-                <li><a href="regularisation.php">Régularisation</a></li>
-                <li><a href="amortissements.php">Amortissements</a></li>
-                <li><a href="balance_agee.php">Balance âgée</a></li>
+                <?php if (!$menuSmt): ?><li><a href="regularisation.php">Régularisation</a></li><?php endif; ?>
+                <?php if (!$menuSmt): ?><li><a href="amortissements.php">Amortissements</a></li><?php endif; ?>
+                <?php if (!$menuSmt): ?><li><a href="balance_agee.php">Balance âgée</a></li><?php endif; ?>
                 <li><a href="gestion_tresorerie.php">Gestion de la trésorerie</a></li>
                 <li><a href="rapprochement_bancaire.php">Rapprochement bancaire</a></li>
-                <li><a href="cloture_journaux.php">Clôture des journaux</a></li>
+                <?php if (!$menuSmt): ?><li><a href="cloture_journaux.php">Clôture des journaux</a></li><?php endif; ?>
             </ul>
         </li>
         <li>
             <a href="#">Édition</a>
             <ul>
-                <li><a href="etats_financiers.php">États financiers</a></li>
+                <?php if (!$menuSmt): ?><li><a href="etats_financiers.php">États financiers</a></li><?php endif; ?>
+                <?php if ($menuSmt): ?><li><a href="etats_financiers_smt.php">États financiers SMT</a></li><?php endif; ?>
                 <li><a href="archives_exercices.php">Archives des exercices</a></li>
-                <li><a href="gestion_stock.php">Gestion des stocks</a></li>
+                <?php if (!$menuSmt): ?><li><a href="gestion_stock.php">Gestion des stocks</a></li><?php endif; ?>
             </ul>
         </li>
+        <?php if (!$menuSmt): ?>
         <li>
             <a href="#">Comptes</a>
             <ul>
@@ -55,11 +61,14 @@
                 <li><a href="plan_tiers.php">Plan tiers</a></li>
             </ul>
         </li>
+        <?php endif; ?>
         <li>
             <a href="#">Paramètres</a>
             <ul>
                 <li><a href="parametres_monnaie.php">Monnaie</a></li>
                 <li><a href="parametres_comptes.php">Longueur des comptes</a></li>
+                <li><a href="parametres_tva.php">Taux de TVA</a></li>
+                <li><a href="parametres_systeme.php">Système comptable</a></li>
             </ul>
         </li>
     </ul>
@@ -115,6 +124,14 @@ document.addEventListener('DOMContentLoaded', function () {
         ['bilan_java.php', 'Bilan', icone('<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 4v16M6 9h3M15 9h3M6 13h3M15 13h3"/>')],
         ['etats_financiers.php', 'États financiers', icone('<path d="M4 20V4"/><path d="M4 20h16"/><rect x="7" y="12" width="3" height="5" rx=".6"/><rect x="12" y="8" width="3" height="9" rx=".6"/><rect x="17" y="5" width="3" height="12" rx=".6"/>')]
     ];
+    if (<?php echo $menuSmt ? 'true' : 'false'; ?>) {
+        raccourcis = [
+            ['recettes_depenses.php', 'Recettes et dépenses', icone('<path d="M4 7h13l-3-3M20 17H7l3 3"/>')],
+            ['etats_smt.php', 'Système minimal de trésorerie', icone('<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18"/><path d="M7 15h4"/>')],
+            ['gestion_tresorerie.php', 'Gestion de la trésorerie', icone('<path d="M4 20V4"/><path d="M4 20h16"/><path d="M7 15l4-4 3 3 5-6"/>')],
+            ['etats_financiers_smt.php', 'États financiers SMT', icone('<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h4"/>')]
+        ];
+    }
     var pageActuelle = (location.pathname.split('/').pop() || '').toLowerCase();
     var html = '<a class="barre-logo" href="tableau.php" data-titre="Tableau de bord" aria-label="Tableau de bord">'
         + '<svg viewBox="0 0 40 40" aria-hidden="true"><defs><linearGradient id="barreLogoFond" x1="0" y1="0" x2="1" y2="1">'

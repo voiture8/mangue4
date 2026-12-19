@@ -1,6 +1,7 @@
 <?php
-// Code commun des pages Paramètres → Monnaie (parametres_monnaie.php) et Paramètres → Longueur des comptes
-// (parametres_comptes.php), exercice par exercice. Les mêmes réglages se choisissent aussi à la création d'un exercice.
+// Code commun des pages Paramètres → Monnaie (parametres_monnaie.php), Paramètres → Longueur des comptes
+// (parametres_comptes.php), Paramètres → Taux de TVA (parametres_tva.php) et Paramètres → Système comptable
+// (parametres_systeme.php), exercice par exercice. Les mêmes réglages se choisissent aussi à la création d'un exercice.
 if (!defined('PARAMETRES_MODE')) {
     header('Location: parametres_monnaie.php');
     exit;
@@ -9,8 +10,10 @@ require_once __DIR__ . '/auth_guard.php';
 exigerCsrfPost();
 
 $modeMonnaie = PARAMETRES_MODE === 'monnaie';
-$pageParametres = $modeMonnaie ? 'parametres_monnaie.php' : 'parametres_comptes.php';
-$titreParametres = $modeMonnaie ? 'Monnaie' : 'Longueur des comptes';
+$modeTva = PARAMETRES_MODE === 'tva';
+$modeSysteme = PARAMETRES_MODE === 'systeme';
+$pageParametres = $modeMonnaie ? 'parametres_monnaie.php' : ($modeTva ? 'parametres_tva.php' : ($modeSysteme ? 'parametres_systeme.php' : 'parametres_comptes.php'));
+$titreParametres = $modeMonnaie ? 'Monnaie' : ($modeTva ? 'Taux de TVA' : ($modeSysteme ? 'Système comptable' : 'Longueur des comptes'));
 
 function echapperParam($valeur): string
 {
@@ -32,6 +35,16 @@ try {
 
     if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'reglages') {
         try {
+            if ($modeSysteme) {
+                $_SESSION['flash_parametres'] = systemeModifier($pdo, (int) ($_POST['id'] ?? 0), (string) ($_POST['systeme'] ?? ''));
+                header('Location: ' . $pageParametres, true, 303);
+                exit;
+            }
+            if ($modeTva) {
+                $_SESSION['flash_parametres'] = tvaModifierTaux($pdo, (int) ($_POST['id'] ?? 0), $_POST['taux_tva'] ?? '');
+                header('Location: ' . $pageParametres, true, 303);
+                exit;
+            }
             // Chaque page ne change que son réglage : l'autre garde la valeur actuelle de l'exercice.
             $stmt = $pdo->prepare('SELECT devise, longueur_comptes FROM exercices_periodes WHERE id = :id');
             $stmt->execute([':id' => (int) ($_POST['id'] ?? 0)]);
@@ -97,6 +110,7 @@ $aujourdhui = date('Y-m-d');
   .param-table th { background: #686868; color: #fff; }
   .param-table tr.encours td { background: #fdf0e3; }
   .param-form { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 0; }
+  .param-form input[type="number"] { width: 110px; min-height: 36px; padding: 6px 8px; border: 1px solid #aaa; border-radius: 4px; font: inherit; }
   .param-form select { min-height: 36px; padding: 6px 8px; border: 1px solid #aaa; border-radius: 4px; background: #fff; font: inherit; }
   .bouton { min-height: 36px; padding: 7px 16px; border: 1px solid #d9690b; border-radius: 4px; background: #f28c1b; color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
   .bouton:hover { background: #d9690b; }
@@ -112,7 +126,16 @@ $aujourdhui = date('Y-m-d');
 <main class="param-wrap">
   <section class="param-card">
     <h1><?php echo $titreParametres; ?></h1>
-    <?php if ($modeMonnaie): ?>
+    <?php if ($modeSysteme): ?>
+    <p>Chaque exercice est tenu soit dans le <strong>système normal</strong> (journaux, grand livre, balance, bilan et compte de résultat),
+      soit dans le <strong>système minimal de trésorerie (SMT)</strong>, réservé par l’Acte uniforme OHADA aux très petites entités dont le
+      chiffre d’affaires annuel ne dépasse pas 60 millions de francs CFA (négoce), 40 millions (artisanat) ou 30 millions (services).
+      En SMT, on saisit seulement les recettes et les dépenses, et le menu n’affiche que les pages utiles au SMT.
+      Un exercice clôturé ne peut plus être modifié.</p>
+    <?php elseif ($modeTva): ?>
+    <p>Chaque exercice a son taux de TVA (18 % par défaut en Guinée). Il est utilisé par l’option « TVA comprise » des
+      recettes et dépenses, et proposé par défaut sur les lignes de factures. Un exercice clôturé ne peut plus être modifié.</p>
+    <?php elseif ($modeMonnaie): ?>
     <p>Chaque exercice a sa monnaie de tenue des comptes. Les montants s’affichent avec les décimales de la monnaie
       (aucune pour les francs CFA, guinéen et comorien, 2 pour le franc congolais). Seules les monnaies des pays de l’OHADA sont proposées.</p>
     <?php else: ?>
@@ -122,7 +145,11 @@ $aujourdhui = date('Y-m-d');
     <?php if ($succes !== ''): ?><div class="notice" role="status"><?php echo echapperParam($succes); ?></div><?php endif; ?>
     <?php if ($erreur !== ''): ?><div class="notice error" role="alert"><?php echo echapperParam($erreur); ?></div><?php endif; ?>
     <div class="param-resume">
-      <?php if ($modeMonnaie): ?>
+      <?php if ($modeSysteme): ?>
+      <div><span>Système en vigueur</span><strong><?php echo echapperParam(systemesComptables()[$enVigueur['systeme']] ?? 'Système normal'); ?></strong></div>
+      <?php elseif ($modeTva): ?>
+      <div><span>Taux de TVA en vigueur</span><strong><?php echo tauxTvaFormate((float) $enVigueur['tva']); ?> %</strong></div>
+      <?php elseif ($modeMonnaie): ?>
       <div><span>Monnaie en vigueur</span><strong><?php echo echapperParam($enVigueur['devise'] . ' — ' . $enVigueur['libelle']); ?></strong></div>
       <div><span>Décimales</span><strong><?php echo $enVigueur['decimales'] === 0 ? 'Aucune' : (int) $enVigueur['decimales']; ?></strong></div>
       <?php else: ?>
@@ -138,7 +165,7 @@ $aujourdhui = date('Y-m-d');
     <?php else: ?>
       <div class="table-scroll">
         <table class="param-table">
-          <thead><tr><th>Exercice</th><th>Période</th><th><?php echo $modeMonnaie ? 'Monnaie' : 'Longueur des comptes'; ?></th></tr></thead>
+          <thead><tr><th>Exercice</th><th>Période</th><th><?php echo $modeMonnaie ? 'Monnaie' : ($modeTva ? 'Taux de TVA' : ($modeSysteme ? 'Système comptable' : 'Longueur des comptes')); ?></th></tr></thead>
           <tbody>
           <?php foreach ($exercices as $exercice): ?>
             <?php
@@ -146,19 +173,30 @@ $aujourdhui = date('Y-m-d');
             $enCours = $aujourdhui >= $exercice['date_debut'] && $aujourdhui <= $exercice['date_fin'];
             $code = (string) $exercice['devise'];
             $longueur = (int) $exercice['longueur_comptes'];
+            $taux = (float) ($exercice['taux_tva'] ?? 18);
+            $systeme = ($exercice['systeme'] ?? 'normal') === 'smt' ? 'smt' : 'normal';
             ?>
             <tr class="<?php echo $enCours ? 'encours' : ''; ?>">
               <td><strong><?php echo echapperParam($exercice['libelle']); ?></strong><?php echo $enCours ? ' (en cours)' : ''; ?><?php echo $clos ? ' — clôturé' : ''; ?></td>
               <td><?php echo echapperParam(date('d/m/Y', strtotime($exercice['date_debut'])) . ' au ' . date('d/m/Y', strtotime($exercice['date_fin']))); ?></td>
               <td>
                 <?php if ($clos): ?>
-                  <?php echo $modeMonnaie ? echapperParam($code . ' — ' . ($monnaies[$code][0] ?? $code)) : $longueur . ' chiffres'; ?>
+                  <?php echo $modeMonnaie ? echapperParam($code . ' — ' . ($monnaies[$code][0] ?? $code)) : ($modeTva ? tauxTvaFormate($taux) . ' %' : ($modeSysteme ? echapperParam(systemesComptables()[$systeme]) : $longueur . ' chiffres')); ?>
                 <?php else: ?>
                   <form method="post" class="param-form">
                     <input type="hidden" name="csrf_token" value="<?php echo echapperParam($_SESSION['csrf_auth'] ?? ''); ?>">
                     <input type="hidden" name="action" value="reglages">
                     <input type="hidden" name="id" value="<?php echo (int) $exercice['id']; ?>">
-                    <?php if ($modeMonnaie): ?>
+                    <?php if ($modeSysteme): ?>
+                    <select name="systeme" aria-label="Système comptable">
+                      <?php foreach (systemesComptables() as $codeSysteme => $nomSysteme): ?>
+                        <option value="<?php echo $codeSysteme; ?>" <?php echo $systeme === $codeSysteme ? 'selected' : ''; ?>><?php echo echapperParam($nomSysteme); ?></option>
+                      <?php endforeach; ?>
+                    </select>
+                    <?php elseif ($modeTva): ?>
+                    <input type="number" name="taux_tva" aria-label="Taux de TVA" min="0" max="100" step="0.01" required
+                      value="<?php echo echapperParam(rtrim(rtrim(number_format($taux, 2, '.', ''), '0'), '.')); ?>"> %
+                    <?php elseif ($modeMonnaie): ?>
                     <select name="devise" aria-label="Monnaie">
                       <?php if (!isset($monnaies[$code])): ?><option value="" selected disabled><?php echo echapperParam($code); ?> (hors SYSCOHADA) — choisissez</option><?php endif; ?>
                       <?php foreach ($monnaies as $codeMonnaie => [$nomMonnaie, $decimalesMonnaie]): ?>

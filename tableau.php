@@ -288,6 +288,17 @@ $csrf = $_SESSION['csrf_auth'] ?? '';
         </article>
 
         <article class="card">
+            <?php if (function_exists('dossierSysteme') && dossierSysteme() === 'smt'): ?>
+            <div class="card-header"><h2>Accès rapides</h2><a href="recettes_depenses.php">Saisir une recette ou une dépense →</a></div>
+            <div class="shortcuts">
+                <a class="shortcut" href="recettes_depenses.php"><span class="shortcut-icon">⇄</span><span class="shortcut-text"><strong>Recettes et dépenses</strong><small>Encaissements et décaissements</small></span><span class="arrow">›</span></a>
+                <a class="shortcut" href="etats_smt.php"><span class="shortcut-icon">S</span><span class="shortcut-text"><strong>Système minimal de trésorerie</strong><small>Livre de trésorerie, résultat et bilan</small></span><span class="arrow">›</span></a>
+                <a class="shortcut" href="etats_financiers_smt.php"><span class="shortcut-icon">É</span><span class="shortcut-text"><strong>États financiers SMT</strong><small>Bilan, compte de résultat et notes à imprimer</small></span><span class="arrow">›</span></a>
+                <a class="shortcut" href="gestion_tresorerie.php"><span class="shortcut-icon">T</span><span class="shortcut-text"><strong>Gestion de la trésorerie</strong><small>Soldes de caisse et de banque</small></span><span class="arrow">›</span></a>
+                <a class="shortcut" href="gestion_tva.php"><span class="shortcut-icon">%</span><span class="shortcut-text"><strong>Gestion de la TVA</strong><small>TVA facturée et récupérable</small></span><span class="arrow">›</span></a>
+                <a class="shortcut" href="archives_exercices.php"><span class="shortcut-icon">A</span><span class="shortcut-text"><strong>Archives des exercices</strong><small>Exercices clôturés</small></span><span class="arrow">›</span></a>
+            </div>
+            <?php else: ?>
             <div class="card-header"><h2>Accès rapides</h2><a href="java2.php">Saisie comptable →</a></div>
             <div class="shortcuts">
                 <a class="shortcut" href="tri_journal.php"><span class="shortcut-icon">J</span><span class="shortcut-text"><strong>Journaux</strong><small>Consulter les écritures</small></span><span class="arrow">›</span></a>
@@ -299,6 +310,7 @@ $csrf = $_SESSION['csrf_auth'] ?? '';
                 <a class="shortcut" href="amortissements.php"><span class="shortcut-icon">M</span><span class="shortcut-text"><strong>Immobilisations</strong><small>Plan et dotations aux amortissements</small></span><span class="arrow">›</span></a>
                 <a class="shortcut" href="regularisation.php"><span class="shortcut-icon">↻</span><span class="shortcut-text"><strong>Régularisations</strong><small><?php echo number_format($kpi['extournes_attente'], 0, ',', ' '); ?> extourne(s) en attente</small></span><span class="arrow">›</span></a>
             </div>
+            <?php endif; ?>
         </article>
     </section>
 

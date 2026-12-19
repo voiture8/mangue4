@@ -120,14 +120,11 @@ try {
             $natures[$cle] = [$libelle, $compte, $recette, $compteTva !== null && isset($plan[$compteTva]) ? $compteTva : null];
         }
     }
-    // Taux de TVA : celui des paramètres de la facturation (18 % par défaut).
+    // Taux de TVA : celui de l'exercice en cours (Paramètres → Taux de TVA).
     try {
-        $taux = $pdo->query('SELECT taux_tva FROM facturation_parametres WHERE id = 1')->fetchColumn();
-        if ($taux !== false && (float) $taux > 0) {
-            $tauxTva = (float) $taux;
-        }
-    } catch (PDOException $e) {
-        // facturation pas encore paramétrée
+        $tauxTva = tauxTvaDossier();
+    } catch (Throwable $e) {
+        // exercices pas encore paramétrés : 18 % par défaut
     }
     foreach ($plan as $code => $libelle) {
         if (preg_match('/^5[27][0-9]{2,}$/', (string) $code)) {
