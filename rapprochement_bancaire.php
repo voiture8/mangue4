@@ -507,7 +507,7 @@ $libelleCompte = $compte !== '' ? trim($compte . ' ' . ($comptesBancaires[$compt
 
     <div class="java3 rappro-zone">
         <aside class="java4 rappro-sidebar" aria-hidden="true">
-            <a href="java1.html"><div class="java8"></div></a>
+            <a href="tableau.php"><div class="java8"></div></a>
             <div class="java9"></div>
             <div class="oiseau1"></div>
             <div class="oiseau2"></div>
@@ -761,7 +761,6 @@ $libelleCompte = $compte !== '' ? trim($compte . ' ' . ($comptesBancaires[$compt
 </div>
 <script>
 var DECIMALES = <?php echo (int) monnaieDecimales(); ?>;
-<script>
 (function () {
     var etat = document.getElementById('etat-direct');
     if (!etat) { return; }

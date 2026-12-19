@@ -10,6 +10,7 @@
                 <li><a href="java2.php">Saisir une pièce</a></li>
                 <li><a href="saisie_journal.php">Saisie du journal</a></li>
                 <li><a href="facturation.php">Facturation</a></li>
+                <li><a href="recettes_depenses.php">Recettes et dépenses</a></li>
                 <li><a href="gestion_tva.php">Gestion de la TVA</a></li>
                 <li><a href="tri_journal.php">Journaux</a></li>
                 <li><a href="lettrage.php">Lettrage</a></li>
@@ -29,6 +30,7 @@
                 <li><a href="Livre_tiers.php">Livre des tiers</a></li>
                 <li><a href="grand_livre.php">Grand livre des comptes</a></li>
                 <li><a href="resultat.php">Compte de résultat</a></li>
+                <li><a href="etats_smt.php">Système minimal de trésorerie</a></li>
                 <li><a href="regularisation.php">Régularisation</a></li>
                 <li><a href="amortissements.php">Amortissements</a></li>
                 <li><a href="balance_agee.php">Balance âgée</a></li>
@@ -41,6 +43,7 @@
             <a href="#">Édition</a>
             <ul>
                 <li><a href="etats_financiers.php">États financiers</a></li>
+                <li><a href="archives_exercices.php">Archives des exercices</a></li>
                 <li><a href="gestion_stock.php">Gestion des stocks</a></li>
             </ul>
         </li>

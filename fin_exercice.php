@@ -445,6 +445,15 @@ try {
         }
         $_SESSION['flash_cloture'] = 'Exercice ' . $annee . ' clôturé. À-nouveau comptabilisé au ' . dateAfficheeCloture($dateOuverture)
             . ' (pièce ' . $pieceOuverture . ').';
+        // Archive définitive de l'exercice (conservation 10 ans). Un échec ne remet pas la clôture en cause :
+        // l'archive peut être créée ensuite depuis « Archives des exercices ».
+        try {
+            require_once __DIR__ . '/archives_lib.php';
+            $_SESSION['flash_cloture'] .= ' ' . archiveCreer($pdo, $annee);
+        } catch (Throwable $exceptionArchive) {
+            error_log('Archive de l’exercice ' . $annee . ' : ' . $exceptionArchive->getMessage());
+            $_SESSION['flash_cloture'] .= ' L’archive n’a pas pu être créée : créez-la depuis Édition → Archives des exercices.';
+        }
         header('Location: fin_exercice.php?exercice=' . $annee, true, 303);
         exit;
     }
